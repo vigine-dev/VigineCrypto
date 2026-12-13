@@ -1,11 +1,11 @@
 #include "vigine/crypto/mlkem.h"
+#include <vigine/unittest/unittest.h>
 
 #include <array>
 #include <cstddef>
-#include <new>
-#include <utility>
-#include <vigine/unittest/unittest.h>
+#include <optional>
 #include <span>
+#include <utility>
 
 using namespace vigine::crypto;
 
@@ -98,10 +98,12 @@ VIGINE_TEST(MlKem, AMovedFromEncapsulationHoldsNoSecretAndTheTargetKeepsIt)
     const std::array<std::byte, kMlKem768CiphertextSize> ciphertext{};
     const auto secret = filledSecret();
     MlKemEncapsulation source{ciphertext, secret};
+    const auto &sourceBytes =
+        source.sharedSecret(); // read after the move: the wipe of the source is what is checked
     MlKemEncapsulation target{std::move(source)};
     VIGINE_EXPECT_EQ(target.sharedSecret(), secret);
-    VIGINE_EXPECT_TRUE(allZero(reinterpret_cast<const unsigned char *>(source.sharedSecret().data()),
-                               source.sharedSecret().size()));
+    VIGINE_EXPECT_TRUE(
+        allZero(reinterpret_cast<const unsigned char *>(sourceBytes.data()), sourceBytes.size()));
 }
 
 VIGINE_TEST(MlKem, MoveAssignmentWipesTheOverwrittenSecretAndTheSource)
@@ -112,8 +114,10 @@ VIGINE_TEST(MlKem, MoveAssignmentWipesTheOverwrittenSecretAndTheSource)
     other.fill(std::byte{0x5A});
     MlKemEncapsulation source{ciphertext, secret};
     MlKemEncapsulation target{ciphertext, other};
+    const auto &sourceBytes =
+        source.sharedSecret(); // read after the move: the wipe of the source is what is checked
     target = std::move(source);
     VIGINE_EXPECT_EQ(target.sharedSecret(), secret);
-    VIGINE_EXPECT_TRUE(allZero(reinterpret_cast<const unsigned char *>(source.sharedSecret().data()),
-                               source.sharedSecret().size()));
+    VIGINE_EXPECT_TRUE(
+        allZero(reinterpret_cast<const unsigned char *>(sourceBytes.data()), sourceBytes.size()));
 }

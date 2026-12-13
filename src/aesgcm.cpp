@@ -4,8 +4,17 @@
 #include "vigine/crypto/random.h"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <functional>
 #include <limits>
+#include <memory>
 #include <openssl/crypto.h>
+#include <openssl/evp.h>
+#include <optional>
+#include <span>
+#include <utility>
+#include <vector>
 
 namespace vigine::crypto
 {

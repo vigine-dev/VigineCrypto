@@ -33,8 +33,8 @@ std::array<std::byte, N> fromHex(std::string_view hex)
     };
     std::array<std::byte, N> out{};
     for (std::size_t index = 0; index < N; ++index)
-        out[index] =
-            static_cast<std::byte>((nibble(hex[index * 2]) << 4) | nibble(hex[index * 2 + 1]));
+        out[index] = static_cast<std::byte>((static_cast<unsigned>(nibble(hex[index * 2])) << 4U) |
+                                            static_cast<unsigned>(nibble(hex[index * 2 + 1])));
     return out;
 }
 

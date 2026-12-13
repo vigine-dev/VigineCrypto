@@ -159,4 +159,9 @@ if(VIGINECRYPTO_BUILD_TESTS)
     if(WIN32)
         target_link_libraries(viginecrypto-test PRIVATE ws2_32)
     endif()
+
+    # The library as the engine uses it, for the component scenarios of test/component/uses: a program, not a suite --
+    # the scenarios run it with one command and read the JSON line it prints.
+    add_executable(viginecrypto_uses test/component/uses/program/main.cpp)
+    target_link_libraries(viginecrypto_uses PRIVATE VigineCrypto::VigineCrypto)
 endif()

@@ -6,7 +6,6 @@
 #include <vigine/unittest/unittest.h>
 #include <span>
 #include <string_view>
-#include <vector>
 
 using namespace vigine::crypto;
 
@@ -21,8 +20,8 @@ std::array<std::byte, 32> fromHex32(std::string_view hex)
     };
     std::array<std::byte, 32> out{};
     for (std::size_t index = 0; index < 32; ++index)
-        out[index] =
-            static_cast<std::byte>((nibble(hex[index * 2]) << 4) | nibble(hex[index * 2 + 1]));
+        out[index] = static_cast<std::byte>((static_cast<unsigned>(nibble(hex[index * 2])) << 4U) |
+                                            static_cast<unsigned>(nibble(hex[index * 2 + 1])));
     return out;
 }
 

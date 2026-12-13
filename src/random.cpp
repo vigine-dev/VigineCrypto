@@ -1,10 +1,12 @@
 #include "vigine/crypto/random.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <mutex>
 #include <openssl/rand.h>
+#include <span>
 
 namespace vigine::crypto
 {
@@ -21,8 +23,9 @@ void runCsprngSelfCheck()
     {
         if (RAND_poll() != 1 || RAND_status() != 1)
         {
-            std::fprintf(stderr, "[crypto.random.csprng_unseeded] OpenSSL CSPRNG is not seeded "
-                                 "and entropy polling failed\n");
+            (void)std::fprintf(stderr,
+                               "[crypto.random.csprng_unseeded] OpenSSL CSPRNG is not seeded "
+                               "and entropy polling failed\n");
             std::abort();
         }
     }
@@ -32,8 +35,9 @@ void runCsprngSelfCheck()
     unsigned char probe[32];
     if (RAND_bytes(probe, static_cast<int>(sizeof(probe))) != 1)
     {
-        std::fprintf(stderr, "[crypto.random.csprng_probe_failure] OpenSSL CSPRNG reports seeded "
-                             "but a probe draw failed\n");
+        (void)std::fprintf(stderr,
+                           "[crypto.random.csprng_probe_failure] OpenSSL CSPRNG reports seeded "
+                           "but a probe draw failed\n");
         std::abort();
     }
 }
@@ -57,10 +61,11 @@ void randomBytes(std::span<std::byte> out)
     // overflow the conversion. Crypto buffers are tiny in practice.
     while (remaining > 0)
     {
-        const int chunk = static_cast<int>(std::min<std::size_t>(remaining, 1u << 20));
+        const int chunk = static_cast<int>(std::min<std::size_t>(remaining, std::size_t{1} << 20U));
         if (RAND_bytes(cursor, chunk) != 1)
         {
-            std::fprintf(stderr, "[crypto.random.rand_bytes_failure] CSPRNG backend failed\n");
+            (void)std::fprintf(stderr,
+                               "[crypto.random.rand_bytes_failure] CSPRNG backend failed\n");
             std::abort();
         }
         cursor    += chunk;

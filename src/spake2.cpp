@@ -4,14 +4,20 @@
 #include "vigine/crypto/spake2.h"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <memory>
 #include <openssl/bn.h>
 #include <openssl/crypto.h>
 #include <openssl/ec.h>
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
 #include <openssl/obj_mac.h>
-#include <string>
+#include <optional>
+#include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -92,9 +98,9 @@ BnPtr scalarFrom(const EC_GROUP *group, std::span<const std::byte> bytes, bool z
 
 void appendLength(std::vector<std::byte> &out, std::size_t length)
 {
-    for (int index = 0; index < 8; ++index)
+    for (unsigned index = 0; index < 8U; ++index)
         out.push_back(
-            static_cast<std::byte>((static_cast<std::uint64_t>(length) >> (8 * index)) & 0xFFu));
+            static_cast<std::byte>((static_cast<std::uint64_t>(length) >> (8U * index)) & 0xFFU));
 }
 
 void appendField(std::vector<std::byte> &out, std::span<const std::byte> field)
@@ -296,7 +302,7 @@ std::optional<Spake2Outcome> Spake2Session::finish(std::span<const std::byte> pe
     const std::span<const std::byte> ownShare{_state->share};
     // Reserved up front: a regrowing buffer would leave stale copies of K and w in freed memory.
     std::vector<std::byte> transcript;
-    transcript.reserve(6 * 8 + _state->identityA.size() + _state->identityB.size() +
+    transcript.reserve(std::size_t{6} * 8 + _state->identityA.size() + _state->identityB.size() +
                        ownShare.size() + peerShare.size() + keyBytes.size() +
                        _state->password.size());
     const detail::SecretWipe transcriptWipe{transcript};

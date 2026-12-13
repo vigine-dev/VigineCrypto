@@ -5,8 +5,11 @@
 #include <cstddef>
 #include <memory>
 #include <openssl/core_names.h>
+#include <openssl/crypto.h>
 #include <openssl/kdf.h>
 #include <openssl/params.h>
+#include <span>
+#include <vector>
 
 namespace vigine::crypto
 {

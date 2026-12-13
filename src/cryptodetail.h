@@ -15,7 +15,7 @@ namespace vigine::crypto::detail
 
 [[noreturn]] inline void fatal(const char *tag)
 {
-    std::fprintf(stderr, "[%s] crypto backend operation failed\n", tag);
+    (void)std::fprintf(stderr, "[%s] crypto backend operation failed\n", tag);
     std::abort();
 }
 

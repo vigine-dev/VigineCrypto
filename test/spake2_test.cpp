@@ -3,11 +3,13 @@
 // code does not, and bytes that are no point of the curve are refused.
 
 #include "vigine/crypto/spake2.h"
-
 #include <vigine/unittest/unittest.h>
+
+#include <array>
+#include <cstddef>
 #include <memory>
-#include <new>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -204,10 +206,12 @@ VIGINE_TEST(Spake2, AMovedFromOutcomeHoldsNoKeyAndTheTargetKeepsIt)
     const std::array<std::byte, kSpake2ConfirmationSize> confirmation{};
     const auto key = filledKey(0xA5);
     Spake2Outcome source{key, confirmation, confirmation};
+    const auto &sourceBytes =
+        source.sharedKey(); // read after the move: the wipe of the source is what is checked
     Spake2Outcome target{std::move(source)};
     VIGINE_EXPECT_EQ(target.sharedKey(), key);
-    VIGINE_EXPECT_TRUE(allZero(reinterpret_cast<const unsigned char *>(source.sharedKey().data()),
-                               source.sharedKey().size()));
+    VIGINE_EXPECT_TRUE(
+        allZero(reinterpret_cast<const unsigned char *>(sourceBytes.data()), sourceBytes.size()));
 }
 
 VIGINE_TEST(Spake2, MoveAssignmentWipesTheOverwrittenKeyAndTheSource)
@@ -216,8 +220,10 @@ VIGINE_TEST(Spake2, MoveAssignmentWipesTheOverwrittenKeyAndTheSource)
     const auto key = filledKey(0xA5);
     Spake2Outcome source{key, confirmation, confirmation};
     Spake2Outcome target{filledKey(0x5A), confirmation, confirmation};
+    const auto &sourceBytes =
+        source.sharedKey(); // read after the move: the wipe of the source is what is checked
     target = std::move(source);
     VIGINE_EXPECT_EQ(target.sharedKey(), key);
-    VIGINE_EXPECT_TRUE(allZero(reinterpret_cast<const unsigned char *>(source.sharedKey().data()),
-                               source.sharedKey().size()));
+    VIGINE_EXPECT_TRUE(
+        allZero(reinterpret_cast<const unsigned char *>(sourceBytes.data()), sourceBytes.size()));
 }

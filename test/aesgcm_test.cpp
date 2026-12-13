@@ -22,6 +22,13 @@ std::vector<std::byte> bytesOf(std::string_view text)
     return out;
 }
 
+// AesGcmKey::random draws from the library's CSPRNG (randomBytes), not from libc's random(): the
+// analyzer matches the name only
+vigine::crypto::AesGcmKey freshKey()
+{
+    return vigine::crypto::AesGcmKey::random(); // NOLINT(clang-analyzer-security.insecureAPI.rand)
+}
+
 std::array<std::byte, vigine::crypto::kAesGcmNonceSize> sampleNonce()
 {
     std::array<std::byte, vigine::crypto::kAesGcmNonceSize> nonce{};
@@ -34,7 +41,7 @@ std::array<std::byte, vigine::crypto::kAesGcmNonceSize> sampleNonce()
 
 VIGINE_TEST(AesGcm, SealOpenRoundTrip)
 {
-    const auto key       = vigine::crypto::AesGcmKey::random();
+    const auto key       = freshKey();
     const auto nonce     = sampleNonce();
     const auto plaintext = bytesOf("attack at dawn");
 
@@ -47,7 +54,7 @@ VIGINE_TEST(AesGcm, SealOpenRoundTrip)
 
 VIGINE_TEST(AesGcm, RoundTripWithAssociatedData)
 {
-    const auto key       = vigine::crypto::AesGcmKey::random();
+    const auto key       = freshKey();
     const auto nonce     = sampleNonce();
     const auto plaintext = bytesOf("body");
     const auto aad       = bytesOf("header-v1");
@@ -62,7 +69,7 @@ VIGINE_TEST(AesGcm, RoundTripWithAssociatedData)
 
 VIGINE_TEST(AesGcm, RejectsTamperedTag)
 {
-    const auto key       = vigine::crypto::AesGcmKey::random();
+    const auto key       = freshKey();
     const auto nonce     = sampleNonce();
     const auto plaintext = bytesOf("secret");
 
@@ -74,8 +81,8 @@ VIGINE_TEST(AesGcm, RejectsTamperedTag)
 
 VIGINE_TEST(AesGcm, RejectsWrongKey)
 {
-    const auto key       = vigine::crypto::AesGcmKey::random();
-    const auto other     = vigine::crypto::AesGcmKey::random();
+    const auto key       = freshKey();
+    const auto other     = freshKey();
     const auto nonce     = sampleNonce();
     const auto plaintext = bytesOf("secret");
 
@@ -85,7 +92,7 @@ VIGINE_TEST(AesGcm, RejectsWrongKey)
 
 VIGINE_TEST(AesGcm, EmptyPlaintextRoundTrips)
 {
-    const auto key    = vigine::crypto::AesGcmKey::random();
+    const auto key    = freshKey();
     const auto nonce  = sampleNonce();
 
     const auto sealed = vigine::crypto::seal(key, nonce, {});
@@ -96,7 +103,7 @@ VIGINE_TEST(AesGcm, EmptyPlaintextRoundTrips)
 
 VIGINE_TEST(AesGcm, AssociatedDataOnlyEmptyPlaintext)
 {
-    const auto key   = vigine::crypto::AesGcmKey::random();
+    const auto key   = freshKey();
     const auto nonce = sampleNonce();
     const auto aad   = bytesOf("header-only");
 
@@ -183,7 +190,7 @@ VIGINE_TEST(AesGcm, AKeptCipherOpensInPlaceAndRefusesATagThatDoesNotHold)
 // claim a length above INT_MAX over a small buffer; nothing past it is dereferenced.
 VIGINE_TEST(AesGcm, RefusesSizesAboveIntMaxBeforeOpenSsl)
 {
-    const auto key       = vigine::crypto::AesGcmKey::random();
+    const auto key       = freshKey();
     const auto nonce     = sampleNonce();
     const std::array<std::byte, vigine::crypto::kAesGcmTagSize> tag{};
     const std::vector<std::byte> small(16);
