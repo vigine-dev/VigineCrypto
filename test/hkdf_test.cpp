@@ -20,7 +20,8 @@ std::vector<std::byte> fromHex(std::string_view hex)
     std::vector<std::byte> out;
     out.reserve(hex.size() / 2);
     for (std::size_t index = 0; index + 1 < hex.size(); index += 2)
-        out.push_back(static_cast<std::byte>((nibble(hex[index]) << 4) | nibble(hex[index + 1])));
+        out.push_back(static_cast<std::byte>((static_cast<unsigned>(nibble(hex[index])) << 4U) |
+                                             static_cast<unsigned>(nibble(hex[index + 1]))));
     return out;
 }
 } // namespace

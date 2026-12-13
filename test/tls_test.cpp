@@ -1,20 +1,23 @@
 #include "vigine/crypto/tls.h"
-
 #include <vigine/unittest/unittest.h>
-#include <openssl/evp.h>
-#include <openssl/pem.h>
-#include <openssl/x509.h>
-#include <openssl/x509v3.h>
 
 #include <array>
+#include <csignal> // IWYU pragma: keep
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <csignal>
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <openssl/asn1.h>
+#include <openssl/bio.h>
+#include <openssl/crypto.h>
+#include <openssl/evp.h>
+#include <openssl/obj_mac.h>
+#include <openssl/pem.h>
+#include <openssl/x509.h>
+#include <openssl/x509v3.h>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -237,7 +240,9 @@ X509 *makeCert(EVP_PKEY *key, const char *name, X509 *issuer, EVP_PKEY *issuerKe
     X509_gmtime_adj(X509_getm_notAfter(certificate), 60L * 60 * 24);
     X509_set_pubkey(certificate, key);
     X509_NAME *subject = X509_get_subject_name(certificate);
-    X509_NAME_add_entry_by_txt(subject, "CN", MBSTRING_ASC,
+    // MBSTRING_ASC is OpenSSL's own macro (MBSTRING_FLAG | 1): its value is fixed by OpenSSL.
+    constexpr int kAsciiText = MBSTRING_ASC; // NOLINT(bugprone-signed-bitwise)
+    X509_NAME_add_entry_by_txt(subject, "CN", kAsciiText,
                                reinterpret_cast<const unsigned char *>(name), -1, -1, 0);
     X509_set_issuer_name(certificate, issuer != nullptr ? X509_get_subject_name(issuer) : subject);
 
@@ -288,7 +293,7 @@ void handshake(const Issued &leaf, const std::string &rootsFile, bool &ok, std::
 {
     // A refused client closes early; the server's alert would then raise SIGPIPE.
 #if !defined(_WIN32)
-    std::signal(SIGPIPE, SIG_IGN);
+    (void)std::signal(SIGPIPE, SIG_IGN);
 #endif
     const SocketPair sockets = makeSocketPair();
     VIGINE_ASSERT_TRUE(sockets.connected);
@@ -327,7 +332,7 @@ VIGINE_TEST(Tls, ClientTrustsALeafOnlyThroughTheGivenRoot)
     handshake(leaf, {}, ok, reason);
     VIGINE_EXPECT_FALSE(ok);
     VIGINE_EXPECT_NE(reason.find("certificate verification failed"), std::string::npos) << reason;
-    std::remove(rootFile.c_str());
+    (void)std::remove(rootFile.c_str());
 }
 
 VIGINE_TEST(Tls, MissingRootsFileFailsWithThatReason)

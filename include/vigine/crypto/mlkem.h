@@ -56,7 +56,7 @@ class MlKemKeyPair
 {
   public:
     MlKemKeyPair(MlKemPublicKey publicKey, MlKemSecretKey secretKey)
-        : _publicKey(std::move(publicKey)), _secretKey(std::move(secretKey))
+        : _publicKey(publicKey), _secretKey(std::move(secretKey))
     {
     }
 

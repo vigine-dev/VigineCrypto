@@ -1,7 +1,11 @@
 #include "vigine/crypto/hash.h"
 
+#include <array>
 #include <blake3.h>
+#include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <span>
 
 namespace vigine::crypto
 {

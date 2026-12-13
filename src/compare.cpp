@@ -1,6 +1,8 @@
 #include "vigine/crypto/compare.h"
 
+#include <cstddef>
 #include <openssl/crypto.h>
+#include <span>
 
 namespace vigine::crypto
 {

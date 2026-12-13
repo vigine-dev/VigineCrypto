@@ -3,7 +3,12 @@
 #include "vigine/crypto/ed25519.h"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <functional>
 #include <openssl/crypto.h>
+#include <openssl/evp.h>
+#include <span>
 
 namespace vigine::crypto
 {

@@ -1,13 +1,25 @@
 #include "vigine/crypto/tls.h"
 
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <openssl/asn1.h>
+#include <openssl/bio.h>
 #include <openssl/crypto.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
+#include <openssl/obj_mac.h>
 #include <openssl/pem.h>
+#include <openssl/prov_ssl.h>
+#include <openssl/safestack.h>
 #include <openssl/ssl.h>
+#include <openssl/tls1.h>
 #include <openssl/x509.h>
+#include <openssl/x509_vfy.h>
 #include <openssl/x509v3.h>
+#include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #if defined(_WIN32)
@@ -175,7 +187,9 @@ void describeCertificate(X509 *certificate, EVP_PKEY *pkey, const std::string &h
     X509_set_pubkey(certificate, pkey);
 
     X509_NAME *subject = X509_get_subject_name(certificate);
-    X509_NAME_add_entry_by_txt(subject, "CN", MBSTRING_ASC,
+    // MBSTRING_ASC is OpenSSL's own macro (MBSTRING_FLAG | 1): its value is fixed by OpenSSL.
+    constexpr int kAsciiText = MBSTRING_ASC; // NOLINT(bugprone-signed-bitwise)
+    X509_NAME_add_entry_by_txt(subject, "CN", kAsciiText,
                                reinterpret_cast<const unsigned char *>(host.c_str()), -1, -1, 0);
     X509_set_issuer_name(certificate, subject); // self-signed: issuer == subject
 

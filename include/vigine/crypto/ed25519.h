@@ -57,7 +57,7 @@ class Ed25519KeyPair
 {
   public:
     Ed25519KeyPair(Ed25519PublicKey publicKey, Ed25519SecretKey secretKey)
-        : _publicKey(std::move(publicKey)), _secretKey(std::move(secretKey))
+        : _publicKey(publicKey), _secretKey(std::move(secretKey))
     {
     }
 

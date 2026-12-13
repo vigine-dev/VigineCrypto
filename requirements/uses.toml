@@ -1,0 +1,41 @@
+# What the engine (Vigine) takes from this library, each a requirement of its component scenario in test/component/uses.
+
+[[requirement]]
+id = "REQ_CRYPTO_uses_001"
+text = "An Ed25519 key pair made by generateKeyPair shall sign a message so that verify accepts it with the pair's public key and refuses it for another message; the secret read by withBytes, given to keyPairFromSeed, shall give back the same public key and a key that signs alike; a signature shall be kEd25519SignatureSize (64) bytes."
+source = "the lead, 13.12.2026: every use from above is a scenario of the repository below; Vigine's ICrypto (src/api/crypto/crypto.cpp: generateSigningKey, signingKeyFromSecret, verify), the audit signing identity and the module signer"
+
+[[requirement]]
+id = "REQ_CRYPTO_uses_002"
+text = "blake3 shall give kBlake3HashSize (32) bytes, the same bytes a hasher of createBlake3Hasher gives for the same input fed in parts, and other bytes for other input."
+source = "the lead, 13.12.2026; Vigine's ICrypto hash and createHasher, the capability token and cache, the audit log"
+
+[[requirement]]
+id = "REQ_CRYPTO_uses_003"
+text = "hkdfSha256 shall give exactly the asked number of bytes, the same for the same secret, salt and info, and other bytes for another info."
+source = "the lead, 13.12.2026; Vigine's ICrypto hkdfSha256, the bus bridge and the envelope payload crypto"
+
+[[requirement]]
+id = "REQ_CRYPTO_uses_004"
+text = "What seal gives under an AesGcmKey (AesGcmKey::random or from its bytes), a nonce and associated data shall open with the same key, nonce and data to the plaintext, and shall not open with a changed tag or other data; a cipher of createAesGcmCipher shall seal and open in place; a tag shall be kAesGcmTagSize (16) bytes."
+source = "the lead, 13.12.2026; Vigine's encrypted file secret store, the module state vault, the encrypted blob codec and ICrypto aeadKey"
+
+[[requirement]]
+id = "REQ_CRYPTO_uses_005"
+text = "x25519SharedSecret of one side's secret key and the other side's public key shall equal that of the other side's secret key and the first side's public key; x25519KeyPairFromScalar of a secret read by withBytes shall give back the same public key."
+source = "the lead, 13.12.2026; Vigine's ICrypto generateAgreementKey and agree, the bus bridge, the engine publication helpers"
+
+[[requirement]]
+id = "REQ_CRYPTO_uses_006"
+text = "mlKemEncapsulate for a public key of generateMlKemKeyPair shall give a ciphertext of kMlKem768CiphertextSize (1088) bytes that mlKemDecapsulate with the pair's secret key opens to the same shared secret; a public key shall be kMlKem768PublicKeySize (1184) bytes."
+source = "the lead, 13.12.2026; Vigine's ICrypto generateKemKey, encapsulate and decapsulate, the envelope payload crypto and the bridge's control protocol"
+
+[[requirement]]
+id = "REQ_CRYPTO_uses_007"
+text = "Two SPAKE2 sessions (beginSpake2, roles A and B) whose passwords are spake2PasswordScalar of one domain and one code shall finish with the same shared key and the same confirmations; with codes that differ their shared keys shall differ."
+source = "the lead, 13.12.2026; Vigine's ICrypto beginSpake2 and spake2Password, the pairing of machines"
+
+[[requirement]]
+id = "REQ_CRYPTO_uses_008"
+text = "randomBytes shall fill the buffer it is given, and two draws shall differ."
+source = "the lead, 13.12.2026; Vigine's ICrypto randomBytes, the session system, the bus bridge, the recovery of an account"
