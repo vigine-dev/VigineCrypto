@@ -7,7 +7,6 @@
 #include <optional>
 #include <span>
 #include <string_view>
-#include <utility>
 #include "vigine/crypto/viginecrypto_export.h"
 
 // SPAKE2 (RFC 9382) over P-256 with SHA-256, HKDF and HMAC: two parties that
