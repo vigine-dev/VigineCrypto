@@ -26,6 +26,9 @@
 #include <windows.h>
 #include <wincrypt.h>
 #else
+#include <cerrno>
+#include <csignal>
+#include <ctime>
 #include <sys/stat.h>
 #endif
 
@@ -232,6 +235,51 @@ void writePem(X509 *certificate, EVP_PKEY *pkey, std::string &certPem, std::stri
         BIO_free(keyBio);
 }
 
+/* A write into a connection the peer has closed raises SIGPIPE, which ends the whole process. macOS
+   turns that off per socket; elsewhere the signal is held back for this thread while the write runs,
+   and the one it raised is taken off again, so the write just fails. */
+class SigpipeHeldBack
+{
+public:
+    SigpipeHeldBack()
+    {
+#if !defined(_WIN32) && !defined(__APPLE__)
+        sigemptyset(&_pipeSignal);
+        sigaddset(&_pipeSignal, SIGPIPE);
+        sigset_t pending;
+        sigpending(&pending);
+        _alreadyPending = sigismember(&pending, SIGPIPE) == 1;
+        pthread_sigmask(SIG_BLOCK, &_pipeSignal, &_previous);
+#endif
+    }
+
+    ~SigpipeHeldBack()
+    {
+#if !defined(_WIN32) && !defined(__APPLE__)
+        const int savedError = errno;
+        if (!_alreadyPending)
+        {
+            const timespec noWait{};
+            while (sigtimedwait(&_pipeSignal, nullptr, &noWait) == -1 && errno == EINTR)
+            {
+            }
+        }
+        pthread_sigmask(SIG_SETMASK, &_previous, nullptr);
+        errno = savedError;
+#endif
+    }
+
+    SigpipeHeldBack(const SigpipeHeldBack &)            = delete;
+    SigpipeHeldBack &operator=(const SigpipeHeldBack &) = delete;
+
+private:
+#if !defined(_WIN32) && !defined(__APPLE__)
+    sigset_t _pipeSignal{};
+    sigset_t _previous{};
+    bool _alreadyPending{false};
+#endif
+};
+
 } // namespace
 
 SelfSignedCert generateSelfSignedCert(std::string_view hostname)
@@ -387,6 +435,7 @@ bool TlsStream::writeAll(std::span<const std::byte> data) noexcept
 {
     if (!ok())
         return false;
+    const SigpipeHeldBack heldBack;
     std::size_t offset = 0;
     while (offset < data.size())
     {
@@ -418,6 +467,7 @@ bool TlsStream::readExact(std::span<std::byte> data) noexcept
 void TlsStream::shutdown() noexcept
 {
     if (_state && _state->ssl != nullptr)
+        const SigpipeHeldBack heldBack;
         SSL_shutdown(_state->ssl);
 }
 
