@@ -362,7 +362,10 @@ std::unique_ptr<ITlsStream> connectTlsClient(std::uintptr_t connectedSocket,
         return std::make_unique<TlsStream>(std::move(state));
 
     ERR_clear_error();
-    state->ok = (SSL_connect(state->ssl) == 1);
+    {
+        const SigpipeHeldBack heldBack;
+        state->ok = (SSL_connect(state->ssl) == 1);
+    }
     if (!state->ok)
         state->reason = handshakeFailure(state->ssl);
     return std::make_unique<TlsStream>(std::move(state));
@@ -420,6 +423,7 @@ std::unique_ptr<ITlsStream> acceptTlsServer(std::uintptr_t connectedSocket,
     if (state->ssl != nullptr)
     {
         SSL_set_fd(state->ssl, nativeFd(connectedSocket));
+        const SigpipeHeldBack heldBack;
         state->ok = (SSL_accept(state->ssl) == 1);
     }
     return std::make_unique<TlsStream>(std::move(state));
@@ -452,6 +456,7 @@ bool TlsStream::readExact(std::span<std::byte> data) noexcept
 {
     if (!ok())
         return false;
+    const SigpipeHeldBack heldBack;
     std::size_t offset = 0;
     while (offset < data.size())
     {
