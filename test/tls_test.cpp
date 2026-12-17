@@ -157,6 +157,29 @@ VIGINE_TEST(Tls, ClientServerRoundTripWithSelfSignedCert)
     closeSocket(sockets.second);
 }
 
+// A write into a connection the peer has closed fails; it does not end the process with SIGPIPE.
+VIGINE_TEST(Tls, AWriteIntoAClosedConnectionFailsWithoutEndingTheProcess)
+{
+    const SelfSignedCert cert = generateSelfSignedCert("localhost");
+    const SocketPair sockets  = makeSocketPair();
+    VIGINE_ASSERT_TRUE(sockets.connected);
+
+    std::thread server([&] {
+        const auto stream = acceptTlsServer(sockets.first, cert.certPem(), cert.keyPem());
+        VIGINE_EXPECT_TRUE(stream->ok());
+        closeSocket(sockets.first);
+    });
+    const auto client = connectTlsClient(sockets.second, "localhost", cert.certPem());
+    VIGINE_ASSERT_TRUE(client->ok());
+    server.join();
+
+    bool failed = false;
+    for (int attempt = 0; attempt < 100 && !failed; ++attempt)
+        failed = !client->writeAll(bytesOf("into a closed connection"));
+    VIGINE_EXPECT_TRUE(failed);
+    closeSocket(sockets.second);
+}
+
 VIGINE_TEST(Tls, ClientRejectsWrongHostname)
 {
     const SelfSignedCert cert = generateSelfSignedCert("localhost");
