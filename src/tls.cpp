@@ -30,6 +30,9 @@
 #include <csignal>
 #include <ctime>
 #include <sys/stat.h>
+#ifdef __APPLE__
+#include <sys/socket.h>
+#endif
 #endif
 
 namespace vigine::crypto
@@ -84,6 +87,17 @@ class TlsStream final : public ITlsStream
 int nativeFd(std::uintptr_t handle) noexcept
 {
     return static_cast<int>(static_cast<std::intptr_t>(handle));
+}
+
+// macOS turns the signal off per socket; the other systems hold it back around each write instead.
+void keepSigpipeOff(int descriptor) noexcept
+{
+#ifdef __APPLE__
+    const int on = 1;
+    (void)::setsockopt(descriptor, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+#else
+    (void)descriptor;
+#endif
 }
 
 // No path comes from the OpenSSL build: its OPENSSLDIR names the folder it was configured in.
@@ -351,6 +365,7 @@ std::unique_ptr<ITlsStream> connectTlsClient(std::uintptr_t connectedSocket,
     if (state->ssl == nullptr)
         return std::make_unique<TlsStream>(std::move(state));
 
+    keepSigpipeOff(nativeFd(connectedSocket));
     SSL_set_fd(state->ssl, nativeFd(connectedSocket));
     // Without the SNI name the server may present another vhost's certificate.
     if (SSL_set_tlsext_host_name(state->ssl, host.c_str()) != 1)
@@ -422,6 +437,7 @@ std::unique_ptr<ITlsStream> acceptTlsServer(std::uintptr_t connectedSocket,
     state->ssl = SSL_new(state->ctx);
     if (state->ssl != nullptr)
     {
+        keepSigpipeOff(nativeFd(connectedSocket));
         SSL_set_fd(state->ssl, nativeFd(connectedSocket));
         const SigpipeHeldBack heldBack;
         state->ok = (SSL_accept(state->ssl) == 1);
