@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(VigineCrypto CXX C ASM)
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/VigineCryptoVersionFile.cmake)
+viginecrypto_read_version_file(${CMAKE_CURRENT_LIST_DIR}/VERSION)
+project(VigineCrypto VERSION ${VERSION_FILE_RELEASED} LANGUAGES CXX C ASM)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/VERSION)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED YES)
@@ -131,7 +134,7 @@ configure_package_config_file(cmake/VigineCryptoConfig.cmake.in
     ${CMAKE_CURRENT_BINARY_DIR}/VigineCryptoConfig.cmake
     INSTALL_DESTINATION ${VIGINECRYPTO_PACKAGE_DIR})
 write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/VigineCryptoConfigVersion.cmake
-    VERSION 0.1.0 COMPATIBILITY SameMajorVersion)
+    VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/VigineCryptoConfig.cmake
     ${CMAKE_CURRENT_BINARY_DIR}/VigineCryptoConfigVersion.cmake
