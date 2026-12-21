@@ -1,0 +1,14 @@
+[[requirement]]
+id = "REQ_CRYPTO_version_001"
+text = "The library shall carry its version in the root VERSION file as X.Y.Z or X.Y.Z.dev-A.B.C, and a file without the dev part shall read dev-0.0.0."
+source = "the lead, 21.12.2026: the counter of the engine and of the libraries"
+
+[[requirement]]
+id = "REQ_CRYPTO_version_002"
+text = "The version string, the names of the files and the package version of the library shall be the released part alone."
+source = "the lead, 21.12.2026: the counter of the engine and of the libraries"
+
+[[requirement]]
+id = "REQ_CRYPTO_version_003"
+text = "If the VERSION file of the library is of neither form, then the configure shall stop with a message that names its content."
+source = "the lead, 21.12.2026: the counter of the engine and of the libraries"
