@@ -1,0 +1,4 @@
+[[requirement]]
+id = "REQ_CRYPTO_build_001"
+text = "When VigineCrypto is configured with VIGINE_SANITIZER, the recipe shall compile every source of its own, the tests included, with the sanitizer it names, so that a run under a sanitizer is never green because nothing was watched."
+source = "the lead, 22.12.2026: a build of VigineFormat configured with VIGINE_SANITIZER=asan carried no sanitizer, and its green run proved nothing"
