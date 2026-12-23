@@ -1,0 +1,54 @@
+[[requirement]]
+id = "REQ_CRYPTO_tls_001"
+text = "While a client and a server are connected, what one of them writes the other shall read whole and unchanged, and nobody between them shall be able to read it."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, ITlsStream; the module node of VigineModule speaks with other machines by it"
+
+[[requirement]]
+id = "REQ_CRYPTO_tls_002"
+text = "The library shall speak TLS 1.3 with a client and with a server of any other make."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, connectTlsClient, acceptTlsServer"
+
+[[requirement]]
+id = "REQ_CRYPTO_tls_003"
+text = "When the library makes a certificate for a host, every implementation of TLS that trusts it shall take it for that host."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, generateSelfSignedCert"
+
+[[requirement]]
+id = "REQ_CRYPTO_tls_004"
+text = "If the other end speaks no newer TLS than 1.2, then the library shall refuse the connection."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, TLS below 1.3 is refused"
+
+[[requirement]]
+id = "REQ_CRYPTO_tls_005"
+text = "Where a client is given a certificate to trust, or else a file of roots, it shall trust nothing besides, and where it is given neither, it shall trust the roots of the system."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, connectTlsClient"
+
+[[requirement]]
+id = "REQ_CRYPTO_tls_006"
+text = "If the certificate of the server is of another host than the one asked for, or no host is asked for, then the client shall refuse the connection and write nothing into it."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, connectTlsClient"
+
+[[requirement]]
+id = "REQ_CRYPTO_tls_007"
+text = "If a server is given a key that is not the key of its certificate, then it shall refuse every connection."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, acceptTlsServer"
+
+[[requirement]]
+id = "REQ_CRYPTO_tls_008"
+text = "If an end refuses a connection, then it shall say why."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, ITlsStream::failureReason: empty only when it succeeded"
+
+[[requirement]]
+id = "REQ_CRYPTO_tls_009"
+text = "If the other end has closed the connection, then a write into it shall fail, and neither a write nor the farewell shall end the program."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, ITlsStream::writeAll and shutdown; src/tls.cpp, SigpipeHeldBack"
+
+[[requirement]]
+id = "REQ_CRYPTO_tls_010"
+text = "The library shall find the root certificates of the system."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, tlsSystemRootCount"
+
+[[requirement]]
+id = "REQ_CRYPTO_tls_011"
+text = "If the certificate of the server is none a client was told to trust, or what the client was told to trust cannot be read, then the client shall refuse the connection, write nothing into it and say which of the two it was."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, connectTlsClient"

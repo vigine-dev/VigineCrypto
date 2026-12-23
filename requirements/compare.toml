@@ -1,0 +1,9 @@
+[[requirement]]
+id = "REQ_CRYPTO_compare_001"
+text = "When two runs of bytes are compared, the library shall call them equal only when they are of one length and the same in every byte."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/compare.h, equalConstantTime; the engine and VigineNode compare their secrets by it"
+
+[[requirement]]
+id = "REQ_CRYPTO_compare_002"
+text = "The time a compare of two runs of one length takes shall not depend on where they differ, nor on whether they do."
+source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/compare.h, equalConstantTime"

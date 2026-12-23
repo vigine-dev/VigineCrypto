@@ -167,4 +167,11 @@ if(VIGINECRYPTO_BUILD_TESTS)
     # the scenarios run it with one command and read the JSON line it prints.
     add_executable(viginecrypto_uses test/component/uses/program/main.cpp)
     target_link_libraries(viginecrypto_uses PRIVATE VigineCrypto::VigineCrypto)
+
+    # One end of a TLS connection and the compare in constant time, one order a run, for the scenarios of test/component/tls.
+    add_executable(viginecrypto_tls test/component/tls/program/main.cpp)
+    target_link_libraries(viginecrypto_tls PRIVATE VigineCrypto::VigineCrypto)
+    if(WIN32)
+        target_link_libraries(viginecrypto_tls PRIVATE ws2_32)
+    endif()
 endif()
