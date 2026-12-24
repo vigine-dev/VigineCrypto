@@ -44,15 +44,10 @@ void runCsprngSelfCheck()
 
 } // namespace
 
-void ensureCsprngReady()
+void randomBytes(std::span<std::byte> out)
 {
     static std::once_flag checkOnce;
     std::call_once(checkOnce, runCsprngSelfCheck);
-}
-
-void randomBytes(std::span<std::byte> out)
-{
-    ensureCsprngReady();
 
     auto *cursor          = reinterpret_cast<unsigned char *>(out.data());
     std::size_t remaining = out.size();
