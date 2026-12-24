@@ -21,7 +21,7 @@ endif()
 # VigineUnitTest brings the tests and the checks a build may carry (VIGINE_SANITIZER, VIGINE_COVERAGE); it is
 # found from CMAKE_PREFIX_PATH (<root>/install/<variant>).
 if(VIGINECRYPTO_BUILD_TESTS OR VIGINE_SANITIZER OR VIGINE_COVERAGE)
-    find_package(VigineUnitTest 0.2 REQUIRED)
+    find_package(VigineUnitTest 0.1 REQUIRED)
 endif()
 
 # --- vendored backends ---------------------------------------------------
