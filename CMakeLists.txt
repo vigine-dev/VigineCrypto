@@ -18,6 +18,12 @@ if(NOT DEFINED CMAKE_BUILD_TYPE OR CMAKE_BUILD_TYPE STREQUAL "")
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type" FORCE)
 endif()
 
+# VigineUnitTest brings the tests and the checks a build may carry (VIGINE_SANITIZER, VIGINE_COVERAGE); it is
+# found from CMAKE_PREFIX_PATH (<root>/install/<variant>).
+if(VIGINECRYPTO_BUILD_TESTS OR VIGINE_SANITIZER OR VIGINE_COVERAGE)
+    find_package(VigineUnitTest 0.2 REQUIRED)
+endif()
+
 # --- vendored backends ---------------------------------------------------
 # libcrypto (Ed25519, AES-256-GCM, CSPRNG; TLS later). OpenSSL is not a CMake
 # project, so this module drives its Perl/make build via ExternalProject and
@@ -141,10 +147,8 @@ install(FILES
     DESTINATION ${VIGINECRYPTO_PACKAGE_DIR})
 
 # --- tests ---------------------------------------------------------------
-# VigineUnitTest is found from CMAKE_PREFIX_PATH (<root>/install/<variant>).
 if(VIGINECRYPTO_BUILD_TESTS)
     enable_testing()
-    find_package(VigineUnitTest REQUIRED)
     vigine_unit_add_tests(viginecrypto-test SOURCES
         test/aesgcm_test.cpp
         test/compare_test.cpp
@@ -178,4 +182,9 @@ if(VIGINECRYPTO_BUILD_TESTS)
     # One operation of the library a run, on bytes named in hexadecimal, for the scenarios of test/component/values.
     add_executable(viginecrypto_values test/component/values/program/main.cpp)
     target_link_libraries(viginecrypto_values PRIVATE VigineCrypto::VigineCrypto)
+endif()
+
+# Once every target is declared, the tests included.
+if(VigineUnitTest_FOUND)
+    vigine_apply_quality(${PROJECT_SOURCE_DIR})
 endif()
