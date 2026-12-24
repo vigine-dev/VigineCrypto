@@ -90,13 +90,15 @@ int nativeFd(std::uintptr_t handle) noexcept
 }
 
 // macOS turns the signal off per socket; the other systems hold it back around each write instead.
-void keepSigpipeOff(int descriptor) noexcept
+// macOS refuses it for a socket whose other end is gone: a write there would end the program.
+[[nodiscard]] bool keepSigpipeOff(int descriptor) noexcept
 {
 #ifdef __APPLE__
     const int on = 1;
-    (void)::setsockopt(descriptor, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+    return ::setsockopt(descriptor, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on)) == 0;
 #else
     (void)descriptor;
+    return true;
 #endif
 }
 
@@ -403,7 +405,8 @@ std::unique_ptr<ITlsStream> connectTlsClient(std::uintptr_t connectedSocket,
     if (state->ssl == nullptr)
         return refused(std::move(state), "the TLS connection could not be made");
 
-    keepSigpipeOff(nativeFd(connectedSocket));
+    if (!keepSigpipeOff(nativeFd(connectedSocket)))
+        return refused(std::move(state), "the other end has closed the connection");
     SSL_set_fd(state->ssl, nativeFd(connectedSocket));
     // Without the SNI name the server may present another vhost's certificate.
     if (SSL_set_tlsext_host_name(state->ssl, host.c_str()) != 1)
@@ -452,7 +455,8 @@ std::unique_ptr<ITlsStream> acceptTlsServer(std::uintptr_t connectedSocket,
     state->ssl = SSL_new(state->ctx);
     if (state->ssl == nullptr)
         return refused(std::move(state), "the TLS connection could not be made");
-    keepSigpipeOff(nativeFd(connectedSocket));
+    if (!keepSigpipeOff(nativeFd(connectedSocket)))
+        return refused(std::move(state), "the other end has closed the connection");
     SSL_set_fd(state->ssl, nativeFd(connectedSocket));
     {
         const SigpipeHeldBack heldBack;

@@ -117,6 +117,20 @@ Feature: Two programs speak over TLS
     When a client of the library connects, the server closes, and the client says farewell
     Then the client lives on
 
+  @Req:REQ_CRYPTO_tls_009 @TC:CRYPTO_tls_0017
+  Scenario: A server that is gone before the handshake does not end the client
+    Given a certificate the library made for "localhost"
+    And a server that breaks each connection off at once
+    When a client of the library that trusts it connects
+    Then the client says why
+
+  @Req:REQ_CRYPTO_tls_008 @TC:CRYPTO_tls_0016
+  Scenario: A server whose client is gone before the handshake says why
+    Given a certificate the library made for "localhost"
+    And a server of the library with that certificate that closes after the handshake
+    When a client connects and breaks the connection off at once
+    Then the server says why
+
   @Req:REQ_CRYPTO_tls_010 @TC:CRYPTO_tls_0015
   Scenario: The root certificates of the system are found
     When the library counts the root certificates of the system

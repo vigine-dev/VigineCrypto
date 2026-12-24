@@ -40,7 +40,7 @@ source = "the lead, 23.12.2026: a part of the library no component scenario held
 
 [[requirement]]
 id = "REQ_CRYPTO_tls_009"
-text = "If the other end has closed the connection, then a write into it shall fail, and neither a write nor the farewell shall end the program."
+text = "If the other end has closed the connection, then a handshake over it and a write into it shall fail, and neither they nor the farewell shall end the program."
 source = "the lead, 23.12.2026: a part of the library no component scenario held; include/vigine/crypto/tls.h, ITlsStream::writeAll and shutdown; src/tls.cpp, SigpipeHeldBack"
 
 [[requirement]]

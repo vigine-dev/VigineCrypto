@@ -7,6 +7,7 @@ import os
 import pathlib
 import socket
 import ssl
+import struct
 import subprocess
 import threading
 
@@ -17,6 +18,7 @@ from vigine_teststeps import network
 PROGRAM = "viginecrypto_tls" + (".exe" if os.name == "nt" else "")
 RUN_WAIT = 60
 HOST = "localhost"
+NO_FAREWELL = struct.pack("ii" if os.name != "nt" else "hh", 1, 0)  # close() then resets the connection
 PHRASE = b"what the two ends tell each other is theirs alone; "
 VERSIONS = {"1.2": ssl.TLSVersion.TLSv1_2, "1.3": ssl.TLSVersion.TLSv1_3}
 
@@ -131,6 +133,20 @@ def a_server_of_python(world, tmp_path, request, version):
     threading.Thread(target=serve, daemon=True).start()
 
 
+def broken_off(connection):
+    connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, NO_FAREWELL)
+    connection.close()
+
+
+@given("a server that breaks each connection off at once")
+def a_server_that_breaks_off(world, request):
+    listener = socket.create_server(("127.0.0.1", 0))
+    listener.settimeout(RUN_WAIT)
+    request.addfinalizer(listener.close)
+    world["port"] = listener.getsockname()[1]
+    threading.Thread(target=lambda: broken_off(listener.accept()[0]), daemon=True).start()
+
+
 # -- the way between them --
 
 @given("somebody on the way between them who keeps all that passes")
@@ -220,6 +236,11 @@ def after_the_server_closed(world, tmp_path, start, does):
     world["server"].communicate(timeout=RUN_WAIT)
     rest, _ = run.communicate("the server has closed\n", timeout=RUN_WAIT)
     world["client"], world["ended with"] = [said, *rest.splitlines()], run.returncode
+
+
+@when("a client connects and breaks the connection off at once")
+def a_client_breaks_off(world):
+    broken_off(socket.create_connection(("127.0.0.1", world["port"]), timeout=RUN_WAIT))
 
 
 # -- what came of it --

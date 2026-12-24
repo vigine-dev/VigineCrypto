@@ -280,18 +280,46 @@ VIGINE_TEST(Tls, AServerThatRefusesBeforeTheHandshakeSaysWhy)
     closeSocket(sockets.second);
 }
 
-VIGINE_TEST(Tls, AServerWhoseHandshakeFailsSaysWhy)
+VIGINE_TEST(Tls, AnEndWhoseOtherEndIsGoneSaysWhyAndTheProcessLives)
+{
+    const SelfSignedCert cert  = generateSelfSignedCert("localhost");
+    const SocketPair forServer = makeSocketPair();
+    const SocketPair forClient = makeSocketPair();
+    VIGINE_ASSERT_TRUE(forServer.connected && forClient.connected);
+    closeSocket(forServer.second); // gone before it says a word
+    closeSocket(forClient.first);
+
+    const auto server = acceptTlsServer(forServer.first, cert.certPem(), cert.keyPem());
+    VIGINE_EXPECT_FALSE(server->ok());
+    VIGINE_EXPECT_FALSE(server->failureReason().empty());
+    const auto client = connectTlsClient(forClient.second, "localhost", cert.certPem());
+    VIGINE_EXPECT_FALSE(client->ok());
+    VIGINE_EXPECT_FALSE(client->failureReason().empty());
+
+    closeSocket(forServer.first);
+    closeSocket(forClient.second);
+}
+
+VIGINE_TEST(Tls, AServerThatHearsNoTlsSaysWhy)
 {
     const SelfSignedCert cert = generateSelfSignedCert("localhost");
     const SocketPair sockets  = makeSocketPair();
     VIGINE_ASSERT_TRUE(sockets.connected);
-    closeSocket(sockets.second); // the other end is gone before it says a word
+    constexpr std::string_view kNoTls = "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n";
+#if defined(_WIN32)
+    (void)::send(static_cast<SOCKET>(sockets.second), kNoTls.data(),
+                 static_cast<int>(kNoTls.size()), 0);
+#else
+    (void)::send(static_cast<int>(sockets.second), kNoTls.data(), kNoTls.size(), 0);
+#endif
 
     const auto server = acceptTlsServer(sockets.first, cert.certPem(), cert.keyPem());
     VIGINE_EXPECT_FALSE(server->ok());
-    VIGINE_EXPECT_EQ(server->failureReason().find("TLS handshake failed"), 0U)
+    VIGINE_EXPECT_EQ(server->failureReason().find("TLS handshake failed: "), 0U)
         << server->failureReason();
+
     closeSocket(sockets.first);
+    closeSocket(sockets.second);
 }
 
 namespace
