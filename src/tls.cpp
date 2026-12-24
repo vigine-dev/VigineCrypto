@@ -183,16 +183,56 @@ bool addPinnedCert(X509_STORE *store, std::string_view pem)
     return trusted != nullptr;
 }
 
+// `what` with the last word OpenSSL said about it, when it said any.
+std::string withLibraryReason(std::string what)
+{
+    const unsigned long code = ERR_peek_last_error();
+    return code == 0 ? what : what + ": " + ERR_error_string(code, nullptr);
+}
+
 std::string handshakeFailure(SSL *ssl)
 {
     const long verify = SSL_get_verify_result(ssl);
     if (verify != X509_V_OK)
         return std::string("certificate verification failed: ") +
                X509_verify_cert_error_string(verify);
-    const unsigned long code = ERR_peek_last_error();
-    if (code != 0)
-        return std::string("TLS handshake failed: ") + ERR_error_string(code, nullptr);
-    return "TLS handshake failed";
+    return withLibraryReason("TLS handshake failed");
+}
+
+// The end that refuses: a reason found nearer to the cause stays.
+std::unique_ptr<ITlsStream> refused(std::unique_ptr<TlsState> state, std::string why)
+{
+    if (state->reason.empty())
+        state->reason = withLibraryReason(std::move(why));
+    return std::make_unique<TlsStream>(std::move(state));
+}
+
+bool useCertificate(SSL_CTX *ctx, std::string_view pem)
+{
+    BIO *bio = BIO_new_mem_buf(pem.data(), static_cast<int>(pem.size()));
+    X509 *certificate =
+        (bio != nullptr) ? PEM_read_bio_X509(bio, nullptr, nullptr, nullptr) : nullptr;
+    const bool used = certificate != nullptr && SSL_CTX_use_certificate(ctx, certificate) == 1;
+    if (certificate != nullptr)
+        X509_free(certificate);
+    if (bio != nullptr)
+        BIO_free(bio);
+    return used;
+}
+
+// A key that belongs to another certificate than the one in use is refused.
+bool useKey(SSL_CTX *ctx, std::string_view pem)
+{
+    BIO *bio = BIO_new_mem_buf(pem.data(), static_cast<int>(pem.size()));
+    EVP_PKEY *key =
+        (bio != nullptr) ? PEM_read_bio_PrivateKey(bio, nullptr, nullptr, nullptr) : nullptr;
+    const bool used = key != nullptr && SSL_CTX_use_PrivateKey(ctx, key) == 1 &&
+                      SSL_CTX_check_private_key(ctx) == 1;
+    if (key != nullptr)
+        EVP_PKEY_free(key);
+    if (bio != nullptr)
+        BIO_free(bio);
+    return used;
 }
 
 void describeCertificate(X509 *certificate, EVP_PKEY *pkey, const std::string &host)
@@ -332,49 +372,47 @@ std::unique_ptr<ITlsStream> connectTlsClient(std::uintptr_t connectedSocket,
                                              std::string_view trustedRootsFile)
 {
     auto state = std::make_unique<TlsState>();
+    ERR_clear_error();
 
     // An empty expected hostname cannot be verified; refuse rather than fall
     // through to accepting any chain-valid certificate.
     const std::string host(expectedHostname);
     if (host.empty())
-        return std::make_unique<TlsStream>(std::move(state));
+        return refused(std::move(state), "no host name was given to check the certificate against");
 
     state->ctx = SSL_CTX_new(TLS_client_method());
     if (state->ctx == nullptr)
-        return std::make_unique<TlsStream>(std::move(state));
+        return refused(std::move(state), "the TLS context could not be made");
 
     if (SSL_CTX_set_min_proto_version(state->ctx, TLS1_3_VERSION) != 1)
-        return std::make_unique<TlsStream>(std::move(state));
+        return refused(std::move(state), "TLS 1.3 could not be required");
 
     X509_STORE *store = SSL_CTX_get_cert_store(state->ctx);
     if (!trustedCertPem.empty())
     {
         // A pin was requested but did not parse -- do not silently trust nothing.
         if (!addPinnedCert(store, trustedCertPem))
-        {
-            state->reason = "the pinned certificate could not be parsed";
-            return std::make_unique<TlsStream>(std::move(state));
-        }
+            return refused(std::move(state), "the pinned certificate could not be parsed");
     } else if (!loadTrust(store, trustedRootsFile, state->reason))
     {
-        return std::make_unique<TlsStream>(std::move(state));
+        return refused(std::move(state), "no trusted certificate could be loaded");
     }
     SSL_CTX_set_verify(state->ctx, SSL_VERIFY_PEER, nullptr);
 
     state->ssl = SSL_new(state->ctx);
     if (state->ssl == nullptr)
-        return std::make_unique<TlsStream>(std::move(state));
+        return refused(std::move(state), "the TLS connection could not be made");
 
     keepSigpipeOff(nativeFd(connectedSocket));
     SSL_set_fd(state->ssl, nativeFd(connectedSocket));
     // Without the SNI name the server may present another vhost's certificate.
     if (SSL_set_tlsext_host_name(state->ssl, host.c_str()) != 1)
-        return std::make_unique<TlsStream>(std::move(state));
+        return refused(std::move(state), "the host name could not be asked for");
     SSL_set_hostflags(state->ssl, X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS);
     // Arming hostname verification MUST succeed; otherwise the peer certificate
     // would be chain-checked but never matched against the expected hostname.
     if (SSL_set1_host(state->ssl, host.c_str()) != 1)
-        return std::make_unique<TlsStream>(std::move(state));
+        return refused(std::move(state), "the host name could not be checked");
 
     ERR_clear_error();
     {
@@ -400,48 +438,28 @@ std::unique_ptr<ITlsStream> acceptTlsServer(std::uintptr_t connectedSocket,
                                             std::string_view certPem, std::string_view keyPem)
 {
     auto state = std::make_unique<TlsState>();
+    ERR_clear_error();
     state->ctx = SSL_CTX_new(TLS_server_method());
     if (state->ctx == nullptr)
-        return std::make_unique<TlsStream>(std::move(state));
-
+        return refused(std::move(state), "the TLS context could not be made");
     if (SSL_CTX_set_min_proto_version(state->ctx, TLS1_3_VERSION) != 1)
-        return std::make_unique<TlsStream>(std::move(state));
-
-    BIO *certBio = BIO_new_mem_buf(certPem.data(), static_cast<int>(certPem.size()));
-    X509 *certificate =
-        (certBio != nullptr) ? PEM_read_bio_X509(certBio, nullptr, nullptr, nullptr) : nullptr;
-    const bool certOk =
-        certificate != nullptr && SSL_CTX_use_certificate(state->ctx, certificate) == 1;
-    if (certificate != nullptr)
-        X509_free(certificate);
-    if (certBio != nullptr)
-        BIO_free(certBio);
-    if (!certOk)
-        return std::make_unique<TlsStream>(std::move(state));
-
-    BIO *keyBio = BIO_new_mem_buf(keyPem.data(), static_cast<int>(keyPem.size()));
-    EVP_PKEY *key =
-        (keyBio != nullptr) ? PEM_read_bio_PrivateKey(keyBio, nullptr, nullptr, nullptr) : nullptr;
-    const bool keyOk = key != nullptr && SSL_CTX_use_PrivateKey(state->ctx, key) == 1;
-    if (key != nullptr)
-        EVP_PKEY_free(key);
-    if (keyBio != nullptr)
-        BIO_free(keyBio);
-    if (!keyOk)
-        return std::make_unique<TlsStream>(std::move(state));
-
-    // Reject a key that does not match the certificate before handshaking.
-    if (SSL_CTX_check_private_key(state->ctx) != 1)
-        return std::make_unique<TlsStream>(std::move(state));
+        return refused(std::move(state), "TLS 1.3 could not be required");
+    if (!useCertificate(state->ctx, certPem))
+        return refused(std::move(state), "the server's certificate could not be used");
+    if (!useKey(state->ctx, keyPem))
+        return refused(std::move(state), "the server's key could not be used with its certificate");
 
     state->ssl = SSL_new(state->ctx);
-    if (state->ssl != nullptr)
+    if (state->ssl == nullptr)
+        return refused(std::move(state), "the TLS connection could not be made");
+    keepSigpipeOff(nativeFd(connectedSocket));
+    SSL_set_fd(state->ssl, nativeFd(connectedSocket));
     {
-        keepSigpipeOff(nativeFd(connectedSocket));
-        SSL_set_fd(state->ssl, nativeFd(connectedSocket));
         const SigpipeHeldBack heldBack;
         state->ok = (SSL_accept(state->ssl) == 1);
     }
+    if (!state->ok)
+        state->reason = handshakeFailure(state->ssl);
     return std::make_unique<TlsStream>(std::move(state));
 }
 

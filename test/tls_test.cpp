@@ -252,9 +252,46 @@ VIGINE_TEST(Tls, ClientRejectsEmptyHostname)
     // never connects).
     const auto client = connectTlsClient(sockets.second, "", cert.certPem());
     VIGINE_EXPECT_FALSE(client->ok());
+    VIGINE_EXPECT_EQ(client->failureReason(),
+                     std::string{"no host name was given to check the certificate against"});
 
     closeSocket(sockets.first);
     closeSocket(sockets.second);
+}
+
+VIGINE_TEST(Tls, AServerThatRefusesBeforeTheHandshakeSaysWhy)
+{
+    const SelfSignedCert own     = generateSelfSignedCert("localhost");
+    const SelfSignedCert another = generateSelfSignedCert("localhost");
+    const SocketPair sockets     = makeSocketPair();
+    VIGINE_ASSERT_TRUE(sockets.connected);
+
+    const auto otherKey = acceptTlsServer(sockets.first, own.certPem(), another.keyPem());
+    VIGINE_EXPECT_FALSE(otherKey->ok());
+    VIGINE_EXPECT_EQ(otherKey->failureReason().find("the server's key could not be used"), 0U)
+        << otherKey->failureReason();
+    const auto noCertificate = acceptTlsServer(sockets.first, "no certificate", own.keyPem());
+    VIGINE_EXPECT_FALSE(noCertificate->ok());
+    VIGINE_EXPECT_EQ(
+        noCertificate->failureReason().find("the server's certificate could not be used"), 0U)
+        << noCertificate->failureReason();
+
+    closeSocket(sockets.first);
+    closeSocket(sockets.second);
+}
+
+VIGINE_TEST(Tls, AServerWhoseHandshakeFailsSaysWhy)
+{
+    const SelfSignedCert cert = generateSelfSignedCert("localhost");
+    const SocketPair sockets  = makeSocketPair();
+    VIGINE_ASSERT_TRUE(sockets.connected);
+    closeSocket(sockets.second); // the other end is gone before it says a word
+
+    const auto server = acceptTlsServer(sockets.first, cert.certPem(), cert.keyPem());
+    VIGINE_EXPECT_FALSE(server->ok());
+    VIGINE_EXPECT_EQ(server->failureReason().find("TLS handshake failed"), 0U)
+        << server->failureReason();
+    closeSocket(sockets.first);
 }
 
 namespace

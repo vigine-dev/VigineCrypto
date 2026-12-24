@@ -88,14 +88,14 @@ Feature: Two programs speak over TLS
     Then the client refuses the connection
     And the server refuses the connection
 
-  @Req:REQ_CRYPTO_tls_008 @TC:CRYPTO_tls_0011 @Defect:tls-end-refuses-without-saying-why
+  @Req:REQ_CRYPTO_tls_008 @TC:CRYPTO_tls_0011
   Scenario: A client that asks for no host says why it refuses
     Given a certificate the library made for "localhost"
     And a server of the library with that certificate
     When a client of the library that trusts it asks for no host
     Then the client says why
 
-  @Req:REQ_CRYPTO_tls_008 @TC:CRYPTO_tls_0012 @Defect:tls-end-refuses-without-saying-why
+  @Req:REQ_CRYPTO_tls_008 @TC:CRYPTO_tls_0012
   Scenario: A server with the key of another certificate says why it refuses
     Given a certificate the library made for "localhost"
     And another certificate the library made for the same host
