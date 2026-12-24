@@ -110,7 +110,7 @@ Feature: Two programs speak over TLS
     When a client of the library connects, the server closes, and the client writes on
     Then a write of the client fails, and the client lives on
 
-  @Req:REQ_CRYPTO_tls_009 @TC:CRYPTO_tls_0014 @DefectOn:linux:tls-farewell-to-a-closed-end-ends-the-program
+  @Req:REQ_CRYPTO_tls_009 @TC:CRYPTO_tls_0014
   Scenario: A farewell to an end that has closed does not end the program
     Given a certificate the library made for "localhost"
     And a server of the library with that certificate that closes after the handshake

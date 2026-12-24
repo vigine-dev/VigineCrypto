@@ -180,6 +180,41 @@ VIGINE_TEST(Tls, AWriteIntoAClosedConnectionFailsWithoutEndingTheProcess)
     closeSocket(sockets.second);
 }
 
+// The farewell writes too: said to a peer that has closed, it does not end the process either.
+VIGINE_TEST(Tls, AFarewellToAClosedConnectionDoesNotEndTheProcess)
+{
+    const SelfSignedCert cert = generateSelfSignedCert("localhost");
+    const SocketPair sockets  = makeSocketPair();
+    VIGINE_ASSERT_TRUE(sockets.connected);
+
+    std::thread server([&] {
+        const auto stream = acceptTlsServer(sockets.first, cert.certPem(), cert.keyPem());
+        VIGINE_EXPECT_TRUE(stream->ok());
+        closeSocket(sockets.first);
+    });
+    const auto client = connectTlsClient(sockets.second, "localhost", cert.certPem());
+    VIGINE_ASSERT_TRUE(client->ok());
+    server.join();
+
+    client->shutdown();
+    VIGINE_EXPECT_FALSE(client->writeAll(bytesOf("after the farewell")));
+    closeSocket(sockets.second);
+}
+
+VIGINE_TEST(Tls, AFarewellOfARefusedStreamDoesNothing)
+{
+    const SelfSignedCert cert = generateSelfSignedCert("localhost");
+    const SocketPair sockets  = makeSocketPair();
+    VIGINE_ASSERT_TRUE(sockets.connected);
+
+    const auto client = connectTlsClient(sockets.second, "", cert.certPem());
+    client->shutdown();
+    VIGINE_EXPECT_FALSE(client->ok());
+
+    closeSocket(sockets.first);
+    closeSocket(sockets.second);
+}
+
 VIGINE_TEST(Tls, ClientRejectsWrongHostname)
 {
     const SelfSignedCert cert = generateSelfSignedCert("localhost");

@@ -487,9 +487,10 @@ bool TlsStream::readExact(std::span<std::byte> data) noexcept
 
 void TlsStream::shutdown() noexcept
 {
-    if (_state && _state->ssl != nullptr)
-        const SigpipeHeldBack heldBack;
-        SSL_shutdown(_state->ssl);
+    if (!ok())
+        return;
+    const SigpipeHeldBack heldBack;
+    SSL_shutdown(_state->ssl);
 }
 
 } // namespace vigine::crypto
