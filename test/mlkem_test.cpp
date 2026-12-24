@@ -81,6 +81,7 @@ bool allZero(const volatile unsigned char *bytes, std::size_t count)
 
 // The destructor runs on a placement buffer the test owns, so the bytes it leaves can be read
 // afterwards without touching a destroyed object's members.
+// @Req:REQ_CRYPTO_secret_001
 VIGINE_TEST(MlKem, TheSharedSecretIsWipedWhenTheEncapsulationIsDestroyed)
 {
     alignas(MlKemEncapsulation) unsigned char storage[sizeof(MlKemEncapsulation)];
@@ -93,6 +94,7 @@ VIGINE_TEST(MlKem, TheSharedSecretIsWipedWhenTheEncapsulationIsDestroyed)
     VIGINE_EXPECT_TRUE(allZero(storage, sizeof(storage)));
 }
 
+// @Req:REQ_CRYPTO_secret_001
 VIGINE_TEST(MlKem, AMovedFromEncapsulationHoldsNoSecretAndTheTargetKeepsIt)
 {
     const std::array<std::byte, kMlKem768CiphertextSize> ciphertext{};
@@ -106,6 +108,7 @@ VIGINE_TEST(MlKem, AMovedFromEncapsulationHoldsNoSecretAndTheTargetKeepsIt)
         allZero(reinterpret_cast<const unsigned char *>(sourceBytes.data()), sourceBytes.size()));
 }
 
+// @Req:REQ_CRYPTO_secret_001
 VIGINE_TEST(MlKem, MoveAssignmentWipesTheOverwrittenSecretAndTheSource)
 {
     const std::array<std::byte, kMlKem768CiphertextSize> ciphertext{};

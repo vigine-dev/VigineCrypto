@@ -43,6 +43,7 @@ void throwsWhileHolding(Secret &secret)
 }
 } // namespace
 
+// @Req:REQ_CRYPTO_secret_001
 VIGINE_TEST(SecretWipeTest, WipesArrayAtEndOfScope)
 {
     Secret secret = filled();
@@ -53,6 +54,7 @@ VIGINE_TEST(SecretWipeTest, WipesArrayAtEndOfScope)
     VIGINE_EXPECT_TRUE(allZero(secret.data(), secret.size()));
 }
 
+// @Req:REQ_CRYPTO_secret_001
 VIGINE_TEST(SecretWipeTest, WipesOnEarlyReturn)
 {
     Secret secret = filled();
@@ -60,6 +62,7 @@ VIGINE_TEST(SecretWipeTest, WipesOnEarlyReturn)
     VIGINE_EXPECT_TRUE(allZero(secret.data(), secret.size()));
 }
 
+// @Req:REQ_CRYPTO_secret_001
 VIGINE_TEST(SecretWipeTest, WipesOnNormalReturn)
 {
     Secret secret = filled();
@@ -67,6 +70,7 @@ VIGINE_TEST(SecretWipeTest, WipesOnNormalReturn)
     VIGINE_EXPECT_TRUE(allZero(secret.data(), secret.size()));
 }
 
+// @Req:REQ_CRYPTO_secret_001
 VIGINE_TEST(SecretWipeTest, WipesWhenExceptionUnwinds)
 {
     Secret secret = filled();
@@ -74,6 +78,7 @@ VIGINE_TEST(SecretWipeTest, WipesWhenExceptionUnwinds)
     VIGINE_EXPECT_TRUE(allZero(secret.data(), secret.size()));
 }
 
+// @Req:REQ_CRYPTO_secret_001
 VIGINE_TEST(SecretWipeTest, WipesWholeVectorIncludingGrownContents)
 {
     std::vector<std::byte> transcript;

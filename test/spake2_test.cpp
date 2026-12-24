@@ -190,6 +190,7 @@ std::array<std::byte, kSpake2KeySize> filledKey(unsigned char value)
 
 // The destructor runs on a placement buffer the test owns, so the bytes it leaves can be read
 // afterwards; the confirmations are zero, so a non-zero byte could only be the key.
+// @Req:REQ_CRYPTO_secret_001
 VIGINE_TEST(Spake2, TheSharedKeyIsWipedWhenTheOutcomeIsDestroyed)
 {
     alignas(Spake2Outcome) unsigned char storage[sizeof(Spake2Outcome)];
@@ -201,6 +202,7 @@ VIGINE_TEST(Spake2, TheSharedKeyIsWipedWhenTheOutcomeIsDestroyed)
     VIGINE_EXPECT_TRUE(allZero(storage, sizeof(storage)));
 }
 
+// @Req:REQ_CRYPTO_secret_001
 VIGINE_TEST(Spake2, AMovedFromOutcomeHoldsNoKeyAndTheTargetKeepsIt)
 {
     const std::array<std::byte, kSpake2ConfirmationSize> confirmation{};
@@ -214,6 +216,7 @@ VIGINE_TEST(Spake2, AMovedFromOutcomeHoldsNoKeyAndTheTargetKeepsIt)
         allZero(reinterpret_cast<const unsigned char *>(sourceBytes.data()), sourceBytes.size()));
 }
 
+// @Req:REQ_CRYPTO_secret_001
 VIGINE_TEST(Spake2, MoveAssignmentWipesTheOverwrittenKeyAndTheSource)
 {
     const std::array<std::byte, kSpake2ConfirmationSize> confirmation{};
