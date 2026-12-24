@@ -1,0 +1,39 @@
+[[requirement]]
+id = "REQ_CRYPTO_values_001"
+text = "The library shall sign, agree, derive, seal, hash and pair to the bytes the vectors of RFC 8032 (Ed25519), RFC 7748 (X25519), RFC 5869 (HKDF-SHA256), AES-256-GCM, BLAKE3 and RFC 9382 (SPAKE2) publish."
+source = "24.12.2026: an ability of the code no component scenario held; a key, a seal or a hash made by a network of today is read by every later version and by other programs"
+
+[[requirement]]
+id = "REQ_CRYPTO_values_002"
+text = "If the key of the other end leads every secret to the same place (a point of low order), then x25519SharedSecret shall give no secret."
+source = "24.12.2026: an ability of the code no component scenario held; x25519.h: the key comes from the wire"
+
+[[requirement]]
+id = "REQ_CRYPTO_values_003"
+text = "If the share of the other end is no point of the curve, is the point at infinity or is the side's own share sent back, then a SPAKE2 session shall give no outcome."
+source = "24.12.2026: an ability of the code no component scenario held; spake2.h, ISpake2Session::finish"
+
+[[requirement]]
+id = "REQ_CRYPTO_values_004"
+text = "If the password of a pairing is zero or not below the order of the group, then beginSpake2 shall begin no session."
+source = "24.12.2026: an ability of the code no component scenario held; spake2.h, beginSpake2"
+
+[[requirement]]
+id = "REQ_CRYPTO_values_005"
+text = "If the encapsulation key of the other end is not a valid key of ML-KEM-768, then mlKemEncapsulate shall make no secret."
+source = "24.12.2026: an ability of the code no component scenario held; mlkem.h: the key comes from the wire"
+
+[[requirement]]
+id = "REQ_CRYPTO_values_006"
+text = "Two sides of a pairing shall come to the same key and the same confirmations only when they mean the same purpose, the same code and the same names of both."
+source = "24.12.2026: an ability of the code no component scenario held; spake2.h: a code read for one purpose is no password for another, and both names are bound into the exchange"
+
+[[requirement]]
+id = "REQ_CRYPTO_values_007"
+text = "When a ciphertext of ML-KEM was changed on its way, mlKemDecapsulate shall give another secret of kMlKemSharedSecretSize bytes and not an error that tells the sender so."
+source = "24.12.2026: an ability of the code no component scenario held; mlkem.h, mlKemDecapsulate"
+
+[[requirement]]
+id = "REQ_CRYPTO_values_008"
+text = "If a key is asked from an empty secret, for no bytes or for more than 8160 bytes, then hkdfSha256 shall give no key, and shall give every length between whole."
+source = "24.12.2026: an ability of the code no component scenario held; hkdf.h"

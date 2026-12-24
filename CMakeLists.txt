@@ -174,4 +174,8 @@ if(VIGINECRYPTO_BUILD_TESTS)
     if(WIN32)
         target_link_libraries(viginecrypto_tls PRIVATE ws2_32)
     endif()
+
+    # One operation of the library a run, on bytes named in hexadecimal, for the scenarios of test/component/values.
+    add_executable(viginecrypto_values test/component/values/program/main.cpp)
+    target_link_libraries(viginecrypto_values PRIVATE VigineCrypto::VigineCrypto)
 endif()
