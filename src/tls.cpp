@@ -186,7 +186,7 @@ bool addPinnedCert(X509_STORE *store, std::string_view pem)
 }
 
 // `what` with the last word OpenSSL said about it, when it said any.
-std::string withLibraryReason(std::string what)
+std::string withLibraryReason(const std::string &what)
 {
     const unsigned long code = ERR_peek_last_error();
     return code == 0 ? what : what + ": " + ERR_error_string(code, nullptr);
@@ -202,10 +202,10 @@ std::string handshakeFailure(SSL *ssl)
 }
 
 // The end that refuses: a reason found nearer to the cause stays.
-std::unique_ptr<ITlsStream> refused(std::unique_ptr<TlsState> state, std::string why)
+std::unique_ptr<ITlsStream> refused(std::unique_ptr<TlsState> state, const std::string &why)
 {
     if (state->reason.empty())
-        state->reason = withLibraryReason(std::move(why));
+        state->reason = withLibraryReason(why);
     return std::make_unique<TlsStream>(std::move(state));
 }
 

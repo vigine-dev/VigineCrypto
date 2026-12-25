@@ -40,6 +40,7 @@ using namespace vigine::crypto;
 
 #if defined(_WIN32)
 using Socket = SOCKET;
+constexpr Socket kNoSocket = INVALID_SOCKET;
 void closeSocket(Socket socket) { ::closesocket(socket); }
 void startSockets()
 {
@@ -49,6 +50,7 @@ void startSockets()
 }
 #else
 using Socket = int;
+constexpr Socket kNoSocket = -1;
 void closeSocket(Socket socket) { ::close(socket); }
 void startSockets() {}
 #endif
@@ -66,7 +68,10 @@ sockaddr_in localAddress(std::uint16_t port)
 Socket opened()
 {
     startSockets();
-    return ::socket(AF_INET, SOCK_STREAM, 0);
+    const Socket socket = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (socket == kNoSocket)
+        throw std::runtime_error("no socket could be opened");
+    return socket;
 }
 
 Socket connectedTo(std::uint16_t port)
@@ -92,7 +97,7 @@ Socket acceptedOne()
     if (::bind(listener, place, size) != 0 || ::listen(listener, 1) != 0 ||
         ::getsockname(listener, place, &size) != 0)
         throw std::runtime_error("no port to listen on");
-    std::cout << "port " << ntohs(address.sin_port) << std::endl;
+    std::cout << "port " << ntohs(address.sin_port) << '\n' << std::flush;
     const Socket socket = ::accept(listener, nullptr, nullptr);
     closeSocket(listener);
     return socket;
@@ -114,7 +119,8 @@ int certificate(const std::vector<std::string> &words)
 
 int shaken(const ITlsStream &stream)
 {
-    std::cout << (stream.ok() ? "connected" : "refused: " + stream.failureReason()) << std::endl;
+    std::cout << (stream.ok() ? "connected" : "refused: " + stream.failureReason()) << '\n'
+              << std::flush;
     return stream.ok() ? 0 : 1;
 }
 
@@ -127,7 +133,7 @@ void writeToNobody(ITlsStream &stream)
     int written = 0;
     while (written < 100 && stream.writeAll(std::as_bytes(std::span{text})))
         ++written;
-    std::cout << (written < 100 ? "a write failed" : "every write went well") << std::endl;
+    std::cout << (written < 100 ? "a write failed" : "every write went well") << '\n' << std::flush;
 }
 
 // The far end has closed, and the first write learns it only after it is made; then the farewell is
@@ -139,7 +145,7 @@ void farewellToNobody(ITlsStream &stream)
     (void)stream.writeAll(std::as_bytes(std::span{word}));
     std::this_thread::sleep_for(std::chrono::milliseconds{500});
     stream.shutdown();
-    std::cout << "said farewell" << std::endl;
+    std::cout << "said farewell" << '\n' << std::flush;
 }
 
 int client(const std::vector<std::string> &words)
@@ -167,7 +173,8 @@ int client(const std::vector<std::string> &words)
     const bool sent = stream->writeAll(std::as_bytes(std::span{text}));
     const bool read = sent && stream->readExact(std::as_writable_bytes(std::span{back}));
     std::cout << (read && back == text ? "its text came back" : "its text did not come back")
-              << std::endl;
+              << '\n'
+              << std::flush;
     stream->shutdown();
     closeSocket(socket);
     return 0;
@@ -183,7 +190,7 @@ int server(const std::vector<std::string> &words)
     {
         const bool read = stream->readExact(std::as_writable_bytes(std::span{text}));
         const bool sent = read && stream->writeAll(std::as_bytes(std::span{text}));
-        std::cout << (sent ? "gave the text back" : "got no text") << std::endl;
+        std::cout << (sent ? "gave the text back" : "got no text") << '\n' << std::flush;
         stream->shutdown();
     }
     closeSocket(socket);

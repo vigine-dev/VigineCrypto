@@ -12,6 +12,10 @@ Checks: >
   portability-*,
   -bugprone-easily-swappable-parameters,
   -portability-avoid-pragma-once
+CheckOptions:
+  # Running out of memory (or asking for more than an allocator can give) ends the program whatever
+  # catches it. Every other exception a destructor or a noexcept function may let out is still found.
+  bugprone-exception-escape.IgnoredExceptions: 'bad_alloc,bad_array_new_length,length_error'
 WarningsAsErrors: ''
 # Headers of this project's own folders only; third-party trees are out.
 HeaderFilterRegex: 'include/vigine/|/src/'
