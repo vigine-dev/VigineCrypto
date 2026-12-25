@@ -72,6 +72,69 @@ variant = "both"
 run = "ctest --test-dir build/{variant} --output-on-failure --output-junit test-results/ctest.xml"
 why = "A recipe repository runs its tests as a recipe step, so the passport records the run; the JUnit file lands in build/{variant}/test-results."
 
+[[step]]
+id = "test-tsan"
+timeout = 10800
+variant = "debug"
+systems = ["macos", "linux"]
+run = "{tool:python} {repo_root}/../VigineTest/python/quality.py sanitizer tsan --compiler {compiler} --jobs {jobs:4} --test-jobs {test_jobs:2} -- -DCMAKE_PREFIX_PATH={install} {settings}"
+why = "The tests built and run under ThreadSanitizer in a folder of their own: a data race or locks taken in two orders stop the test that met them."
+
+[[step]]
+id = "test-asan"
+timeout = 10800
+variant = "debug"
+systems = ["macos", "linux"]
+run = "{tool:python} {repo_root}/../VigineTest/python/quality.py sanitizer asan+ubsan --leaks --compiler {compiler} --jobs {jobs:4} --test-jobs {test_jobs:2} -- -DCMAKE_PREFIX_PATH={install} {settings}"
+why = "The tests built and run under AddressSanitizer with UndefinedBehaviorSanitizer in a folder of their own, leaks told too."
+
+[[step]]
+id = "test-ubsan-windows"
+timeout = 10800
+variant = "debug"
+systems = ["windows"]
+run = "{tool:python} {repo_root}/../VigineTest/python/quality.py sanitizer ubsan --compiler {compiler} --jobs {jobs:4} --test-jobs {test_jobs:2} -- -DCMAKE_PREFIX_PATH={install} {settings}"
+why = "Behaviour the language does not define stops the test that met it: on Windows by a trap, with no runtime of the sanitizer."
+
+[[step]]
+id = "tidy"
+timeout = 14400
+variant = "debug"
+run = "{tool:python} {repo_root}/../VigineTest/python/quality.py tidy --compiler {compiler} --jobs {jobs:4}"
+why = "clang-tidy of our compiler over the repository's own sources with the checks of .clang-tidy, every finding an error."
+
+[[step]]
+id = "coverage"
+timeout = 14400
+variant = "debug"
+run = "{tool:python} {repo_root}/../VigineTest/python/quality.py coverage --threshold 80 --compiler {compiler} --jobs {jobs:4} --test-jobs {test_jobs:2} -- -DCMAKE_PREFIX_PATH={install} {settings}"
+why = "The lines of the repository's own sources its unit tests run, in build/coverage/report.txt: under 80 percent the step fails."
+
+[[step]]
+id = "python-check"
+timeout = 1800
+variant = "debug"
+run = "{tool:python} {repo_root}/../VigineTest/python/quality.py python --types \"test/component/*\""
+why = "The repository's python compiled with every warning an error, then ruff and mypy, each folder of scenarios apart."
+
+[[step]]
+id = "scenarios"
+timeout = 14400
+variant = "debug"
+tests = true
+run = "{tool:python} {repo_root}/../VigineTest/python/run_component_tests.py test/component --all --results build/debug/test-results --install {install}"
+why = "Every part of test/component that holds a feature, one after another, against what this repository has just built; the list of each part lies in build/debug/test-results, where the check of a build reads it."
+
+[[not_possible]]
+kind = "tsan"
+systems = ["windows"]
+why = "The compiler has no ThreadSanitizer for Windows."
+
+[[not_possible]]
+kind = "asan"
+systems = ["windows"]
+why = "Over the installed debug build AddressSanitizer of clang-cl does not build: a unit test ends at the link with «undefined symbol: __declspec(dllimport) _CrtSetDbgFlag», a program over the engine at the compile with «invalid argument '-MDd' not allowed with '-fsanitize=address'»."
+
 [[rule]]
 text = "OpenSSL and BLAKE3 live only inside the shared library; no OpenSSL or BLAKE3 header or library is installed."
 
